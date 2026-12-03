@@ -16,10 +16,14 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          cd breakfast-bot
+          pip install -r requirements.txt
 
       - name: Run bot
-        run: python main.py
+        run: |
+          cd breakfast-bot
+          python main.py
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           ADMIN_ID: ${{ secrets.ADMIN_ID }}
