@@ -73,6 +73,18 @@ def reset_menu_to_default():
         conn.commit()
 
 
+def update_menu_item_price(item_id: int, price: float):
+    with get_conn() as conn:
+        conn.execute("UPDATE menu_items SET price = ? WHERE id = ?", (price, item_id))
+        conn.commit()
+
+
+def update_menu_item_name(item_id: int, name: str):
+    with get_conn() as conn:
+        conn.execute("UPDATE menu_items SET name = ? WHERE id = ?", (name, item_id))
+        conn.commit()
+
+
 def add_order(name: str, phone: str, items_json: str, total: float) -> int:
     with get_conn() as conn:
         cursor = conn.execute(
@@ -95,3 +107,4 @@ def get_order_by_id(order_id: int):
         return conn.execute(
             "SELECT * FROM orders WHERE id = ?", (order_id,)
         ).fetchone()
+
