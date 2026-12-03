@@ -14,12 +14,18 @@ def get_menu_admin_keyboard() -> InlineKeyboardMarkup:
                 callback_data=f"admin_del_{item['id']}",
             )
         )
+        builder.add(
+            InlineKeyboardButton(
+                text=f"✏️ {item['id']}",
+                callback_data=f"admin_edit_{item['id']}",
+            )
+        )
     builder.row(
         InlineKeyboardButton(text="➕ Добавить блюдо", callback_data="admin_add"),
         InlineKeyboardButton(text="🔄 Сброс меню", callback_data="admin_reset"),
     )
     builder.row(
-        InlineKeyboardButton(text="◀️ Назад в меню", callback_data="show_menu"),
+        InlineKeyboardButton(text="◀️ Назад", callback_data="admin_menu"),
     )
     return builder.as_markup()
 
@@ -36,5 +42,6 @@ def get_confirm_delete_keyboard(item_id: int) -> InlineKeyboardMarkup:
 def get_admin_main_keyboard() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.add(InlineKeyboardButton(text="📋 Управление меню", callback_data="admin_menu"))
+    builder.add(InlineKeyboardButton(text="💳 Оплата", callback_data="admin_payment"))
     builder.add(InlineKeyboardButton(text="📊 Заказы", callback_data="admin_orders"))
     return builder.as_markup()
