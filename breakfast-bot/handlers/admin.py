@@ -5,7 +5,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
 from config import ADMIN_ID
-from database import add_menu_item, get_menu_items, delete_menu_item, reset_menu_to_default, get_orders
+from database import add_menu_item, get_menu_items, delete_menu_item, reset_menu_to_default, get_orders, update_menu_item_price
 from keyboards.admin import (
     get_menu_admin_keyboard,
     get_confirm_delete_keyboard,
@@ -19,6 +19,7 @@ router = Router()
 class AdminMenuStates(StatesGroup):
     waiting_for_name = State()
     waiting_for_price = State()
+    waiting_for_edit_price = State()
 
 
 def _is_admin(callback: CallbackQuery | Message) -> bool:
@@ -156,15 +157,61 @@ async def admin_reset(callback: CallbackQuery):
     await callback.answer()
 
 
-# === Отмена в админ-панели ===
-@router.callback_query(F.data == "admin_cancel")
-async def admin_cancel(callback: CallbackQuery, state: FSMContext):
+# === Редактировать цену ===
+@router.callback_query(F.data.startswith("admin_edit_"))
+async def admin_edit_price(callback: CallbackQuery, state: FSMContext):
     if not _is_admin(callback):
         await callback.answer("⛔", show_alert=True)
         return
-    await state.clear()
+    item_id = int(callback.data.split("_")[-1])
+    items = get_menu_items()
+    item = next((i for i in items if i["id"] == item_id), None)
+    if not item:
+        await callback.answer("Блюдо не найдено", show_alert=True)
+        return
+    await state.update_data(edit_item_id=item_id)
+    await state.set_state(AdminMenuStates.waiting_for_edit_price)
     await callback.message.edit_text(
-        "Админ-панель закрыта.",
+        f"✏️ Новая цена для <b>{item['name']}</b>\nТекущая: {item['price']} ₽\n\nНапиши новую цену (число):",
         reply_markup=get_admin_main_keyboard(),
     )
     await callback.answer()
+
+
+@router.message(AdminMenuStates.waiting_for_edit_price)
+async def admin_edit_price_done(message: Message, state: FSMContext):
+    if message.from_user.id != ADMIN_ID:
+        return
+    text = message.text.strip().replace(" ", "").replace(",", ".")
+    try:
+        price = float(text)
+        if price <= 0:
+            raise ValueError
+    except ValueError:
+        await message.answer("Напиши число больше 0, например: 250")
+        return
+
+    data = await state.get_data()
+    item_id = data["edit_item_id"]
+    update_menu_item_price(item_id, price)
+    await state.clear()
+    await message.answer(
+        f"✅ Цена обновлена: {price} ₽",
+        reply_markup=get_admin_main_keyboard(),
+    )
+
+
+# === Оплата (заглушка) ===
+@router.callback_query(F.data == "admin_payment")
+async def admin_payment(callback: CallbackQuery):
+    if not _is_admin(callback):
+        await callback.answer("⛔", show_alert=True)
+        return
+    await callback.message.edit_text(
+        "💳 <b>Оплата</b>\n\n"
+        "Заглушка для интеграции оплаты.\n"
+        "Здесь будет QR-код или ссылка на оплату.",
+        reply_markup=get_admin_main_keyboard(),
+    )
+    await callback.answer()
+
